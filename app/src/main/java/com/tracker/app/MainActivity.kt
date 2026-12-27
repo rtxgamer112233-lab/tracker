@@ -299,14 +299,8 @@ class MainActivity : ComponentActivity() {
         val web = android.webkit.WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.webViewClient = object : android.webkit.WebViewClient() {
-            override fun onPageFinished(view: android.webkit.WebView, url: String) {
-                if (url.startsWith(SITE)) view.evaluateJavascript(
-                    "document.getElementById('codeInput').value=" +
-                        org.json.JSONObject.quote(code) + ";openGroup();", null)
-            }
-        }
-        val page = LinearLayout(this).apply {
+        web.webViewClient = android.webkit.WebViewClient() {
+     l page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
             setBackgroundColor(Color.parseColor("#0B0E23"))
