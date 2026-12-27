@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(16), dp(10), dp(16), dp(10))
         })
         box.addView(header)
-        box.addView(text("Share your location with your family", 14f, 0xCCFFFFFF.toInt()))
+        box.addView(text("Share your location Via Code.", 14f, 0xCCFFFFFF.toInt()))
 
         val you = card(box, "Your name")
         nameInput = input("e.g. Ali", prefs.getString("name", "") ?: "")
@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun openMap() {
         val code = groupInput.text.toString().trim()
-        if (code.isEmpty()) return say("Enter a family group code.")
+        if (code.isEmpty()) return say("Enter a group code.")
         val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar)
         val web = android.webkit.WebView(this)
         web.settings.javaScriptEnabled = true
@@ -307,7 +307,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("BatteryLife", "InlinedApi")
     private fun nextStep() {
         if (nameInput.text.isBlank()) return say("Enter your name.")
-        if (groupInput.text.isBlank()) return say("Enter a family group code.")
+        if (groupInput.text.isBlank()) return say("Enter a group code.")
         if (!hasBasic()) {
             val list = mutableListOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
             if (Build.VERSION.SDK_INT >= 33) list.add(POST_NOTIFICATIONS)
