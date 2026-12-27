@@ -7,7 +7,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   :root {
-    --bg: #0f1226;
     --glass: rgba(255,255,255,0.10);
     --glass-border: rgba(255,255,255,0.25);
     --text: #f5f6fa;
@@ -16,22 +15,17 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
+    margin: 0; height: 100vh; overflow: hidden; color: var(--text);
     font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-    background: radial-gradient(circle at 20% 20%, #2a2f6b, var(--bg) 60%);
-    color: var(--text);
-    height: 100vh;
-    overflow: hidden;
+    background: #0f1226;
   }
   #gate {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     z-index: 50; background: rgba(10,12,30,0.85); backdrop-filter: blur(12px);
   }
   .glass {
-    background: var(--glass);
-    border: 1px solid var(--glass-border);
-    border-radius: 20px;
-    backdrop-filter: blur(16px);
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 20px; backdrop-filter: blur(16px);
     box-shadow: 0 8px 32px rgba(0,0,0,0.35);
   }
   #gate .glass { padding: 32px; width: 300px; text-align: center; }
@@ -43,12 +37,13 @@
     margin-top: 16px; padding: 10px 18px; border: none; border-radius: 12px;
     background: var(--accent); color: white; font-weight: 600; cursor: pointer;
   }
-  #map { position: absolute; inset: 0; }
+  #map { position: absolute; inset: 0; z-index: 0; }
   #panel {
-    position: absolute; top: 16px; left: 16px; width: 280px; max-height: calc(100vh - 32px);
-    overflow-y: auto; z-index: 20; display: flex; flex-direction: column; gap: 12px;
+    position: absolute; bottom: 20px; left: 12px; right: 12px; max-width: 320px; max-height: 40vh;
+    overflow-y: auto; z-index: 20; display: flex; flex-direction: column; gap: 10px;
   }
-  .card { padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .card { padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  #panel .glass, .header.glass { background: rgba(15,18,38,0.85); }
   .icon {
     font-size: 22px; width: 40px; height: 40px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -58,7 +53,6 @@
   .info .time { font-size: 12px; color: var(--muted); }
   .card button { margin-top: 0; padding: 6px 12px; font-size: 13px; }
   .header { position: absolute; top: 16px; right: 16px; z-index: 20; padding: 10px 16px; font-size: 13px; }
-  .leaflet-container { background: #0f1226; }
 </style>
 </head>
 <body>
@@ -68,7 +62,7 @@
     <div style="font-size:28px;">🧭</div>
     <h2 style="margin:8px 0 0;">Family Tracker</h2>
     <p style="color:var(--muted); font-size:14px;">Enter your family's group code</p>
-    <input id="codeInput" placeholder="e.g. zafar-family" />
+    <input id="codeInput" placeholder="Group code" />
     <button onclick="openGroup()">View map</button>
     <p id="gateError" style="color:#ff8a8a; font-size:13px;"></p>
   </div>
@@ -84,29 +78,37 @@
   import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
   import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-  // TODO: paste your Firebase web config here (Firebase console > Project settings > Your apps > Web)
   const firebaseConfig = {
-  apiKey: "AIzaSyBWuEteXGuI9uQUd7d-VJ17orvC7MO5HDA",
-  authDomain: "tracker-8b49a.firebaseapp.com",
-  projectId: "tracker-8b49a",
-  storageBucket: "tracker-8b49a.firebasestorage.app",
-  messagingSenderId: "505401998342",
-  appId: "1:505401998342:web:67fa111c73221596fa5787",
-  measurementId: "G-0X2FZEDD11"
-};
+    apiKey: "AIzaSyBWuEteXGuI9uQUd7d-VJ17orvC7MO5HDA",
+    authDomain: "tracker-8b49a.firebaseapp.com",
+    projectId: "tracker-8b49a",
+    storageBucket: "tracker-8b49a.firebasestorage.app",
+    messagingSenderId: "505401998342",
+    appId: "1:505401998342:web:67fa111c73221596fa5787",
+    measurementId: "G-0X2FZEDD11"
+  };
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  const map = L.map('map', { zoomControl: true }).setView([30.3753, 69.3451], 5);
+  const map = L.map('map').setView([30.3753, 69.3451], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
   }).addTo(map);
 
-  const markers = {};   // deviceId -> leaflet marker
+  const markers = {};
+  const lines = {};
+  let followId;
   let unsubscribe = null;
+  map.on('dragstart', () => followId = null);
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
 
   window.openGroup = function () {
     const code = document.getElementById('codeInput').value.trim();
@@ -128,13 +130,16 @@
     unsubscribe = onSnapshot(ref, (snap) => {
       const panel = document.getElementById('panel');
       panel.innerHTML = '';
+      let count = 0;
       snap.forEach(doc => {
         const d = doc.data();
         const id = doc.id;
-        const color = d.color || '#7c8cff';
-        const icon = d.icon || '🧑';
+        const color = esc(d.color || '#7c8cff');
+        const icon = esc(d.icon || '🧑');
+        const name = esc(d.name || 'Family member');
         const lat = d.lat, lng = d.lng;
         if (lat == null || lng == null) return;
+        count++;
 
         const leafletIcon = L.divIcon({
           html: `<div style="background:${color};width:36px;height:36px;border-radius:50%;
@@ -143,35 +148,42 @@
           className: '', iconSize: [36, 36], iconAnchor: [18, 18]
         });
 
-        if (markers[id]) {
-          markers[id].setLatLng([lat, lng]);
-        } else {
-          markers[id] = L.marker([lat, lng], { icon: leafletIcon }).addTo(map);
-        }
-        markers[id].bindPopup(`<b>${d.name || 'Family member'}</b>`);
+        if (markers[id]) markers[id].setLatLng([lat, lng]);
+        else markers[id] = L.marker([lat, lng], { icon: leafletIcon }).addTo(map);
+        markers[id].bindPopup(`<b>${name}</b>`);
 
-        const when = d.timestamp ? new Date(d.timestamp) : null;
-        const ago = when ? timeAgo(when) : 'unknown';
+        const path = (d.route || []).map(p => [p.latitude, p.longitude]);
+        if (lines[id]) lines[id].setLatLngs(path);
+        else lines[id] = L.polyline(path, { color: d.color || '#7c8cff', weight: 5 }).addTo(map);
+
+        if (followId === undefined) { followId = id; map.setView([lat, lng], 16); }
+        else if (followId === id) map.panTo([lat, lng]);
+
+        const ago = d.timestamp ? timeAgo(new Date(d.timestamp)) : 'unknown';
 
         const card = document.createElement('div');
         card.className = 'card glass';
         card.innerHTML = `
           <div class="icon" style="background:${color};">${icon}</div>
           <div class="info">
-            <div class="name">${d.name || 'Family member'}</div>
+            <div class="name">${name}</div>
             <div class="time">${d.tracking === false ? 'Sharing paused · ' : ''}${ago}</div>
           </div>
-          <button data-lat="${lat}" data-lng="${lng}">Focus</button>
+          <button>Focus</button>
         `;
-        card.querySelector('button').addEventListener('click', (e) => {
-          const la = parseFloat(e.target.dataset.lat);
-          const ln = parseFloat(e.target.dataset.lng);
-          map.setView([la, ln], 16);
+        card.querySelector('button').addEventListener('click', () => {
+          followId = id;
+          map.setView([lat, lng], 16);
           markers[id].openPopup();
         });
         panel.appendChild(card);
       });
+      if (count === 0) {
+        panel.innerHTML = '<div class="card glass">No location found for this code yet.</div>';
+      }
     }, (err) => {
+      document.getElementById('groupLabel').style.display = 'none';
+      document.getElementById('gate').style.display = 'flex';
       document.getElementById('gateError').textContent = 'Error: ' + err.message;
     });
   }
