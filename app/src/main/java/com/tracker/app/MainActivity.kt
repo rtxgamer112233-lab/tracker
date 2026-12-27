@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(text("Family Tracker", 26f, bold = true),
+        header.addView(text("GPS Tracker", 26f, bold = true),
             LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(button("🗺️ Map", 0x55FFFFFF) { openMap() }.apply {
             setPadding(dp(16), dp(10), dp(16), dp(10))
@@ -200,8 +200,8 @@ class MainActivity : ComponentActivity() {
             colors.addView(row)
         }
 
-        val group = card(box, "Family group code")
-        group.addView(text("Everyone with the same code sees each other. Use a long, hard-to-guess code.",
+        val group = card(box, "group code")
+        group.addView(text("Everyone with the same code sees each other. Use a long, hard-to-guess code.Code daal bsdk nahi to location nahi mila hi",
             13f, 0xBBFFFFFF.toInt()).apply { setPadding(0, 0, 0, dp(10)) })
         groupInput = input("Group code", prefs.getString("groupCode", "") ?: "")
         group.addView(groupInput)
