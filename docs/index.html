@@ -143,6 +143,7 @@
         const name = esc(d.name || 'Family member');
         const lat = d.lat, lng = d.lng;
         if (lat == null || lng == null) return;
+        if (Date.now() - d.timestamp > 86400000) return;
         count++;
 
         const leafletIcon = L.divIcon({
