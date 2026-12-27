@@ -33,6 +33,8 @@ val COLORS = listOf(
     "#8E24AA", "#00ACC1", "#FDD835", "#6D4C41"
 )
 
+private const val SITE = "https://rtxgamer112233-lab.github.io/tracker/"
+
 /** Moving liquid blobs behind the glass cards. */
 class LiquidView(context: Context) : View(context) {
     private val blobs = listOf("#7C4DFF", "#00E5FF", "#FF4081", "#2979FF")
@@ -154,7 +156,13 @@ class MainActivity : ComponentActivity() {
             addView(box)
         }
 
-        box.addView(text("Family Tracker", 30f, bold = true))
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(text("Family Tracker", 26f, bold = true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(button("🗺️ Map", 0x55FFFFFF) { openMap() }.apply {
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+        })
+        box.addView(header)
         box.addView(text("Share your location with your family", 14f, 0xCCFFFFFF.toInt()))
 
         val you = card(box, "Your name")
@@ -243,6 +251,34 @@ class MainActivity : ComponentActivity() {
 
         highlight()
         if (prefs.getBoolean("tracking", false)) say("Sharing is on.")
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun openMap() {
+        val code = groupInput.text.toString().trim()
+        if (code.isEmpty()) return say("Enter a family group code.")
+        val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar)
+        val web = android.webkit.WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(view: android.webkit.WebView, url: String) {
+                if (url.startsWith(SITE)) view.evaluateJavascript(
+                    "document.getElementById('codeInput').value=" +
+                        org.json.JSONObject.quote(code) + ";openGroup();", null)
+            }
+        }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(Color.parseColor("#0B0E23"))
+        }
+        page.addView(button("← Back", 0x33FFFFFF) { dialog.dismiss() })
+        page.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        dialog.setContentView(page)
+        dialog.setOnDismissListener { web.destroy() }
+        dialog.show()
+        web.loadUrl(SITE)
     }
 
     private fun highlight() {
