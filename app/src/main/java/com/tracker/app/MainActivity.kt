@@ -87,4 +87,4 @@ class MainActivity : ComponentActivity() {
     }
     private val batteryRequest = registerForActivityResult(StartActivityForResult()) { nextStep() }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.den
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
